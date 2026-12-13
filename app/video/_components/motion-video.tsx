@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AchievementsSidebar } from "../../no-trigger/preview/_components/achievements-sidebar";
 
-const LOOP_MS = 7200;
+const LOOP_MS = 6800;
 
 type Phase =
   | "toast-in"
@@ -12,7 +12,8 @@ type Phase =
   | "side-in"
   | "calm"
   | "morph"
-  | "seeking";
+  | "seeking"
+  | "side-out";
 
 const PHASE_AT: { at: number; phase: Phase }[] = [
   { at: 0, phase: "toast-in" },
@@ -22,6 +23,7 @@ const PHASE_AT: { at: number; phase: Phase }[] = [
   { at: 3000, phase: "calm" },
   { at: 4000, phase: "morph" },
   { at: 4600, phase: "seeking" },
+  { at: 6300, phase: "side-out" },
 ];
 
 export function MotionVideo() {
@@ -40,7 +42,8 @@ export function MotionVideo() {
   const showToast = phase === "toast-in" || phase === "toast-hold" || phase === "toast-out";
   const toastOnStage = phase === "toast-in" || phase === "toast-hold";
   const showSidebar =
-    phase === "side-in" || phase === "calm" || phase === "morph" || phase === "seeking";
+    phase === "side-in" || phase === "calm" || phase === "morph" || phase === "seeking" || phase === "side-out";
+  const sideExiting = phase === "side-out";
   const seeking = phase === "morph" || phase === "seeking";
 
   return (
@@ -48,7 +51,7 @@ export function MotionVideo() {
       {showToast && (
         <div
           key={`toast-${loopId}`}
-          className={`transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`toast-enter transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             toastOnStage ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-[0.97] opacity-0"
           }`}
         >
@@ -83,7 +86,9 @@ export function MotionVideo() {
       {showSidebar && (
         <div
           key={`side-${loopId}`}
-          className="w-[280px] rounded-xl bg-[#11141C] p-2 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className={`no-side-icon side-enter w-[280px] rounded-xl bg-[#11141C] p-2 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            sideExiting ? "translate-y-4 scale-[0.98] opacity-0" : ""
+          }`}
         >
           <div key={`row-${loopId}-${seeking}`} className={seeking ? "seeking-pop" : undefined}>
             <AchievementsSidebar
@@ -99,6 +104,11 @@ export function MotionVideo() {
         @keyframes toast-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
         .seeking-pop { animation: seeking-pop 450ms cubic-bezier(0.22,1,0.36,1) both; }
         @keyframes seeking-pop { 0% { transform: scale(0.98); } 55% { transform: scale(1.02); } 100% { transform: scale(1); } }
+        .no-side-icon img { display: none; }
+        .toast-enter { animation: toast-enter 350ms cubic-bezier(0.22,1,0.36,1) backwards; }
+        @keyframes toast-enter { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .side-enter { animation: side-enter 450ms cubic-bezier(0.22,1,0.36,1) backwards; }
+        @keyframes side-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
       `}</style>
     </main>
   );
