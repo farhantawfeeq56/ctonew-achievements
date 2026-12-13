@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const GREEN_DARK = "#2C6E48";
 const GREEN = "#4c956c";
 const TRACK_BASE = "#d3d3d3";
 const CREAM = "#f3eccd";
 
+const DRAW_START = 0.2;
+const DRAW_DURATION = 1.6;
+
 const NODES = [
+  // fallback delays — real timings are measured off the path below
   { cx: 150, cy: 160, fill: GREEN_DARK, delay: "0.9s" },
   { cx: 420, cy: 150, fill: GREEN, delay: "1.25s" },
   { cx: 620, cy: 330, fill: GREEN_DARK, delay: "1.6s" },
@@ -25,6 +29,39 @@ const TAIL_D = "M 790 480 C 850 518, 905 532, 960 548";
 
 export function VideoStage() {
   const [run, setRun] = useState(0);
+  const trackRef = useRef<SVGPathElement>(null);
+  const [timing, setTiming] = useState({
+    nodes: NODES.map((n) => n.delay),
+    tail: "1.2s",
+    tailReveal: "1.5s",
+  });
+
+  // pop each trophy the moment the thread reaches it
+  useLayoutEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const total = el.getTotalLength();
+    const arrivals = NODES.map((n) => {
+      let best = 0;
+      let bestD = Infinity;
+      for (let l = 0; l <= total; l += 2) {
+        const p = el.getPointAtLength(l);
+        const d = (p.x - n.cx) ** 2 + (p.y - n.cy) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = l;
+        }
+      }
+      return DRAW_START + (best / total) * DRAW_DURATION;
+    });
+    const last = arrivals[arrivals.length - 1];
+    setTiming({
+      nodes: arrivals.map((at) => `${Math.max(0.05, at - 0.15).toFixed(2)}s`),
+      // tail grows out of the last trophy only once the thread gets there
+      tail: `${Math.max(0, last - 0.05).toFixed(2)}s`,
+      tailReveal: `${Math.max(0, last - 0.15).toFixed(2)}s`,
+    });
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -41,7 +78,7 @@ export function VideoStage() {
         .vd-progress {
           stroke-dasharray: 1;
           stroke-dashoffset: 1;
-          animation: vd-draw 1.4s 0.2s ease-out forwards;
+          animation: vd-draw 1.6s 0.2s linear forwards;
         }
         .vd-node {
           opacity: 0;
@@ -49,6 +86,13 @@ export function VideoStage() {
           transform-box: fill-box;
           transform-origin: center;
           animation: vd-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        .vd-tailgroup {
+          opacity: 0;
+          animation: vd-fadein 0.4s ease-out forwards;
+        }
+        @keyframes vd-fadein {
+          to { opacity: 1; }
         }
         @keyframes vd-draw {
           to { stroke-dashoffset: 0; }
@@ -59,6 +103,7 @@ export function VideoStage() {
         @media (prefers-reduced-motion: reduce) {
           .vd-progress { animation: none; stroke-dashoffset: 0; }
           .vd-node { animation: none; opacity: 1; transform: none; }
+          .vd-tailgroup { animation: none; opacity: 1; }
         }
       `}</style>
 
@@ -103,13 +148,6 @@ export function VideoStage() {
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <path
-            d={TAIL_D}
-            fill="none"
-            stroke="url(#vd-tail-base)"
-            strokeWidth="8"
-            strokeLinecap="round"
-          />
           {/* progress overlay — draws itself in */}
           <path
             d={LEAD_MAIN_D}
@@ -119,21 +157,32 @@ export function VideoStage() {
             strokeLinecap="round"
             strokeLinejoin="round"
             pathLength={1}
+            ref={trackRef}
             className="vd-progress"
           />
-          <path
-            d={TAIL_D}
-            fill="none"
-            stroke="url(#vd-tail-green)"
-            strokeWidth="8"
-            strokeLinecap="round"
-            pathLength={1}
-            className="vd-progress"
-            style={{ animationDelay: "1.2s", animationDuration: "0.6s" }}
-          />
+          {/* run-out tail — hidden until the thread arrives, then draws out */}
+          <g className="vd-tailgroup" style={{ animationDelay: timing.tailReveal }}>
+            <path
+              d={TAIL_D}
+              fill="none"
+              stroke="url(#vd-tail-base)"
+              strokeWidth="8"
+              strokeLinecap="round"
+            />
+            <path
+              d={TAIL_D}
+              fill="none"
+              stroke="url(#vd-tail-green)"
+              strokeWidth="8"
+              strokeLinecap="round"
+              pathLength={1}
+              className="vd-progress"
+              style={{ animationDelay: timing.tail, animationDuration: "0.6s" }}
+            />
+          </g>
           {/* milestones */}
           {NODES.map((node, i) => (
-            <g key={i} className="vd-node" style={{ animationDelay: node.delay }}>
+            <g key={`${run}-${i}`} className="vd-node" style={{ animationDelay: timing.nodes[i] }}>
               <circle cx={node.cx} cy={node.cy} r="48" fill={node.fill} opacity="0.12" />
               <circle cx={node.cx} cy={node.cy} r="32" fill={node.fill} stroke="white" strokeWidth="4" />
               <svg
