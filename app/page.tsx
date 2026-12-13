@@ -25,14 +25,6 @@ const achievementCards: AchievementCardData[] = [
     href: "/hidden-secrets/preview",
     badgeClassName: "bg-[#4c956c]",
   },
-  {
-    number: "3",
-    title: "Showreel",
-    description:
-      "The full story in a 13-second loop: the toast that disappeared, the sidebar that remembers, the secret that teases.",
-    href: "/showreel",
-    badgeClassName: "bg-[#171738]",
-  },
 ];
 
 function AchievementCard({
