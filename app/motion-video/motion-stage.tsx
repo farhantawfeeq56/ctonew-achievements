@@ -9,10 +9,6 @@ const TROPHY_PATH =
 const CLOSE_PATH =
   "m258.42-218.69-38.92-39.73L440.27-480 219.5-701.58l38.92-39.73L480-519.73l221.58-221.58 38.92 39.73L519.73-480 740.5-258.42l-38.92 39.73L480-440.27 258.42-218.69Z";
 
-// Beat clock (ms into the loop) — each card drops onto the pile in order.
-const BEATS = [500, 2000, 3500, 5000, 6500];
-const LOOP_MS = 10000;
-
 const CAPTIONS = [
   "…",
   "1/5 — Repository connected. The first win lands.",
@@ -128,39 +124,91 @@ function SpeedToast() {
   );
 }
 
-type Card = {
+function SidebarTray({ seeking, count }: { seeking: boolean; count: number }) {
+  return (
+    <div className="w-[280px] rounded-[14px] border border-[#1A1D27] bg-[linear-gradient(180deg,#11141C_0%,#0F1118_100%)] p-2 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+      <AchievementsSidebar
+        state={seeking ? "attention-seeking" : "attention-neglecting"}
+        count={count}
+      />
+    </div>
+  );
+}
+
+const CARD_NODES = [
+  <ConnectedToast key="connected" />,
+  <TeaserToast key="teaser" />,
+  <SpeedToast key="speed" />,
+  <SidebarTray key="side1" seeking={false} count={1} />,
+  <SidebarTray key="side2" seeking count={2} />,
+];
+
+type MotionVariant = {
+  id: string;
   label: string;
-  rotate: string;
-  x: number;
-  y: number;
-  node: React.ReactNode;
+  beats: number[];
+  loop: number;
+  enterClass: string;
+  depth: "dim" | "blur" | "none" | "shrink";
+  offsets: Array<[number, number]>;
+  rotates: string[];
 };
 
-const CARDS: Card[] = [
-  { label: "−6° · repository connected", rotate: "-6deg", x: 0, y: 14, node: <ConnectedToast /> },
-  { label: "+4° · speed limit teaser", rotate: "4deg", x: 18, y: -12, node: <TeaserToast /> },
-  { label: "−3° · speed limit achievement", rotate: "-3deg", x: -18, y: -4, node: <SpeedToast /> },
+const VARIANTS: MotionVariant[] = [
   {
-    label: "+5° · sidebar 1/28 · not seeking",
-    rotate: "5deg",
-    x: 12,
-    y: 6,
-    node: (
-      <div className="w-[280px] rounded-[14px] border border-[#1A1D27] bg-[linear-gradient(180deg,#11141C_0%,#0F1118_100%)] p-2 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
-        <AchievementsSidebar state="attention-neglecting" count={1} />
-      </div>
-    ),
+    // baseline: scattered pile, cards drop from above, buried cards dim
+    id: "drop",
+    label: "Drop",
+    beats: [500, 2000, 3500, 5000, 6500],
+    loop: 10000,
+    enterClass: "mv-e-drop",
+    depth: "dim",
+    offsets: [[0, 14], [18, -12], [-18, -4], [12, 6], [-10, -16]],
+    rotates: ["-6deg", "4deg", "-3deg", "5deg", "-5deg"],
   },
   {
-    label: "−5° · sidebar 2/28 · seeking",
-    rotate: "-5deg",
-    x: -10,
-    y: -16,
-    node: (
-      <div className="w-[280px] rounded-[14px] border border-[#1A1D27] bg-[linear-gradient(180deg,#11141C_0%,#0F1118_100%)] p-2 shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
-        <AchievementsSidebar state="attention-seeking" count={2} />
-      </div>
-    ),
+    // toast-like: neat pile, cards slide in from the right like the real toast
+    id: "slide",
+    label: "Slide",
+    beats: [400, 1400, 2400, 3400, 4400],
+    loop: 8000,
+    enterClass: "mv-e-slide",
+    depth: "none",
+    offsets: [[0, 6], [4, 0], [-4, -6], [4, -12], [-4, -18]],
+    rotates: ["-4deg", "3deg", "-3deg", "4deg", "-4deg"],
+  },
+  {
+    // fan: wide spread so every card stays readable, pop-in from center
+    id: "fan",
+    label: "Fan",
+    beats: [600, 2200, 3800, 5400, 7000],
+    loop: 11000,
+    enterClass: "mv-e-pop",
+    depth: "shrink",
+    offsets: [[-56, 40], [56, 28], [-48, -34], [52, -30], [0, -64]],
+    rotates: ["-10deg", "8deg", "-7deg", "9deg", "0deg"],
+  },
+  {
+    // snap: fast + springy, tight pile, nothing buried treatment
+    id: "snap",
+    label: "Snap",
+    beats: [300, 1000, 1700, 2400, 3100],
+    loop: 7000,
+    enterClass: "mv-e-snap",
+    depth: "none",
+    offsets: [[0, 8], [8, 0], [-8, -6], [6, -12], [-6, -18]],
+    rotates: ["-5deg", "5deg", "-4deg", "5deg", "-5deg"],
+  },
+  {
+    // float: slow rise from below, buried cards fall out of focus
+    id: "float",
+    label: "Float",
+    beats: [800, 2600, 4400, 6200, 8000],
+    loop: 12000,
+    enterClass: "mv-e-float",
+    depth: "blur",
+    offsets: [[0, 16], [14, 4], [-14, -8], [10, -20], [-8, -32]],
+    rotates: ["-6deg", "4deg", "-3deg", "5deg", "-5deg"],
   },
 ];
 
@@ -169,28 +217,31 @@ export function MotionStage() {
   const [paused, setPaused] = useState(false);
   const [epoch, setEpoch] = useState(0);
   const [reduced, setReduced] = useState(false);
+  const [variantIdx, setVariantIdx] = useState(0);
+  const variant = VARIANTS[variantIdx];
 
   useEffect(() => {
     setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
   useEffect(() => {
-    if (paused || reduced) {
-      if (reduced) setStep(5);
+    if (reduced) {
+      setStep(5);
       return;
     }
-    const timers = BEATS.map((at, i) =>
+    if (paused) return;
+    const timers = variant.beats.map((at, i) =>
       window.setTimeout(() => setStep(i + 1), at),
     );
     const loop = window.setTimeout(() => {
       setStep(0);
       setEpoch((e) => e + 1);
-    }, LOOP_MS);
+    }, variant.loop);
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
       window.clearTimeout(loop);
     };
-  }, [paused, reduced, epoch]);
+  }, [paused, reduced, epoch, variant]);
 
   const replay = useCallback(() => {
     setPaused(false);
@@ -198,7 +249,14 @@ export function MotionStage() {
     setEpoch((e) => e + 1);
   }, []);
 
-  const jump = useCallback((n: number) => {
+  const pickVariant = useCallback((i: number) => {
+    setVariantIdx(i);
+    setPaused(false);
+    setStep(0);
+    setEpoch((e) => e + 1);
+  }, []);
+
+  const jumpBeat = useCallback((n: number) => {
     setPaused(true);
     setStep(n);
   }, []);
@@ -206,13 +264,16 @@ export function MotionStage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "r" || e.key === "R") replay();
+      if (e.key === "r" || e.key === "R") {
+        replay();
+        return;
+      }
       const n = Number(e.key);
-      if (n >= 1 && n <= 5) jump(n);
+      if (n >= 1 && n <= VARIANTS.length) pickVariant(n - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [replay, jump]);
+  }, [replay, pickVariant]);
 
   return (
     <>
@@ -221,55 +282,70 @@ export function MotionStage() {
           position: absolute;
           left: 50%;
           top: 50%;
-          transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r));
-          animation: mv-drop 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+          transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s, 1));
           will-change: transform, opacity;
         }
-        .mv-card[data-top="false"] {
-          filter: brightness(0.82);
-        }
+        .mv-e-drop { animation: mv-drop 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .mv-e-slide { animation: mv-slide 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .mv-e-pop { animation: mv-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        .mv-e-snap { animation: mv-snap 0.38s cubic-bezier(0.34, 1.8, 0.5, 1) both; }
+        .mv-e-float { animation: mv-float 1s ease-out both; }
         @keyframes mv-drop {
-          from {
-            opacity: 0;
-            transform: translate(-50%, -50%) translate(var(--x), -110px) rotate(calc(var(--r) - 12deg)) scale(1.1);
-          }
-          to {
-            opacity: 1;
-            transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)) scale(1);
-          }
+          from { opacity: 0; transform: translate(-50%, -50%) translate(var(--x), -110px) rotate(calc(var(--r) - 12deg)) scale(1.1); }
+          to { opacity: 1; transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s, 1)); }
         }
-        .mv-progress {
-          transform-origin: left;
-          animation: mv-progress 10s linear both;
+        @keyframes mv-slide {
+          from { opacity: 0; transform: translate(-50%, -50%) translate(calc(var(--x) + 300px), var(--y)) rotate(calc(var(--r) + 6deg)); }
+          to { opacity: 1; transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s, 1)); }
         }
-        @keyframes mv-progress {
-          from { transform: scaleX(0); }
-          to { transform: scaleX(1); }
+        @keyframes mv-pop {
+          from { opacity: 0; transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)) scale(0.6); }
+          to { opacity: 1; transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s, 1)); }
         }
+        @keyframes mv-snap {
+          from { opacity: 0; transform: translate(-50%, -50%) translate(var(--x), -60px) rotate(var(--r)) scale(1.15); }
+          to { opacity: 1; transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s, 1)); }
+        }
+        @keyframes mv-float {
+          from { opacity: 0; transform: translate(-50%, -50%) translate(var(--x), calc(var(--y) + 60px)) rotate(var(--r)); filter: blur(4px); }
+          to { opacity: 1; transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s, 1)); filter: none; }
+        }
+        .mv-stage[data-depth="dim"] .mv-card[data-top="false"] { filter: brightness(0.82); }
+        .mv-stage[data-depth="blur"] .mv-card[data-top="false"] { filter: blur(1.5px) brightness(0.85); }
+        .mv-progress { transform-origin: left; animation: mv-progress linear both; }
+        @keyframes mv-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
         @media (prefers-reduced-motion: reduce) {
-          .mv-card { animation: none; }
+          .mv-e-drop, .mv-e-slide, .mv-e-pop, .mv-e-snap, .mv-e-float { animation: none; }
           .mv-progress { animation: none; transform: scaleX(1); }
         }
       `}</style>
 
       <div className="w-full max-w-[560px]">
-        {/* pile — every card lands on the same spot, tilted */}
-        <div className="relative h-[480px]" role="img" aria-label={`Motion pile, beat ${step} of 5: ${CAPTIONS[step]}`}>
-          {CARDS.slice(0, step).map((card, i) => (
+        <div
+          className="mv-stage relative h-[480px]"
+          data-depth={variant.depth}
+          role="img"
+          aria-label={`${variant.label} variant, beat ${step} of 5: ${CAPTIONS[step]}`}
+        >
+          {CARD_NODES.slice(0, step).map((node, i) => (
             <div
-              key={`${epoch}-${i}`}
-              className="mv-card"
+              key={`${epoch}-${variantIdx}-${i}`}
+              className={`mv-card ${variant.enterClass}`}
               data-top={i === step - 1}
               style={
                 {
-                  "--x": `${card.x}px`,
-                  "--y": `${card.y}px`,
-                  "--r": card.rotate,
+                  "--x": `${variant.offsets[i][0]}px`,
+                  "--y": `${variant.offsets[i][1]}px`,
+                  "--r": variant.rotates[i],
+                  "--s":
+                    variant.depth === "shrink"
+                      ? 1 - (step - 1 - i) * 0.05
+                      : 1,
                   zIndex: i + 1,
                 } as React.CSSProperties
               }
             >
-              {card.node}
+              {node}
             </div>
           ))}
           {step === 0 && (
@@ -279,38 +355,59 @@ export function MotionStage() {
           )}
         </div>
 
-        {/* caption + progress */}
         <p className="min-h-[24px] text-center font-mono text-[12px] tracking-wide text-white/60" aria-live="polite">
-          {CAPTIONS[step]}
+          {variant.label} · {CAPTIONS[step]}
         </p>
         <div className="mt-3 h-[3px] overflow-hidden rounded-full bg-white/10">
-          {!paused && !reduced && <div key={epoch} className="mv-progress h-full w-full bg-[#2AE06A]" />}
+          {!paused && !reduced && (
+            <div
+              key={epoch}
+              className="mv-progress h-full w-full bg-[#2AE06A]"
+              style={{ animationDuration: `${variant.loop}ms` }}
+            />
+          )}
+        </div>
+
+        {/* beat dots — click to freeze a beat for inspection */}
+        <div className="mt-3 flex items-center justify-center gap-1.5">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => jumpBeat(n)}
+              title={`Freeze beat ${n}`}
+              aria-label={`Freeze beat ${n}`}
+              className={`h-1.5 rounded-full transition-all ${
+                step === n ? "w-6 bg-white" : "w-1.5 bg-white/25 hover:bg-white/50"
+              }`}
+            />
+          ))}
         </div>
       </div>
 
-      {/* controls */}
-      <div className="fixed bottom-6 right-6 z-10 flex items-center gap-1 rounded-full border border-white/10 bg-black/85 p-1 shadow-xl backdrop-blur">
-        {[1, 2, 3, 4, 5].map((n) => (
+      {/* variant toolbar */}
+      <div className="fixed bottom-6 right-6 z-10 flex max-w-[calc(100vw-3rem)] items-center gap-1 overflow-x-auto rounded-full border border-white/10 bg-black/85 p-1 shadow-xl backdrop-blur">
+        {VARIANTS.map((v, i) => (
           <button
-            key={n}
+            key={v.id}
             type="button"
-            onClick={() => jump(n)}
-            title={`Beat ${n} (${n})`}
-            aria-pressed={step === n}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-              step === n && paused
+            onClick={() => pickVariant(i)}
+            title={`${v.label} (${i + 1})`}
+            aria-pressed={i === variantIdx}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+              i === variantIdx
                 ? "bg-white text-black"
                 : "text-white/60 hover:bg-white/10 hover:text-white"
             }`}
           >
-            {n}
+            {i + 1} · {v.label}
           </button>
         ))}
         <button
           type="button"
           onClick={replay}
           title="Replay (R)"
-          className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-black transition-colors hover:bg-white/80"
+          className="shrink-0 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/25"
         >
           {paused ? "Play" : "Replay"}
         </button>
