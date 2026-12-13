@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AchievementsSidebar } from "../../no-trigger/preview/_components/achievements-sidebar";
 
-const LOOP_MS = 7300;
+const LOOP_MS = 6300;
 
 type Phase =
   | "toast-in"
