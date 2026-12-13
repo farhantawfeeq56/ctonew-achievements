@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 const INK = "#0f0f0f";
 const GREEN_DARK = "#2C6E48";
@@ -11,31 +11,117 @@ const CREAM = "#f3eccd";
 const DRAW_START = 0.2;
 const DRAW_DURATION = 1.6;
 
-const NODES = [
-  // fallback delays — real timings are measured off the path below
-  { cx: 110, cy: 120, fill: GREEN_DARK, delay: "0.9s" },
-  { cx: 882, cy: 128, fill: GREEN, delay: "1.25s" },
-  { cx: 118, cy: 308, fill: GREEN_DARK, delay: "1.6s" },
-  { cx: 890, cy: 480, fill: GREEN, delay: "1.95s" },
+type Pt = { cx: number; cy: number; fill: string };
+
+type Variant = {
+  id: string;
+  label: string;
+  leadD: string;
+  mainD: string;
+  tailD: string;
+  leadFade: [number, number, number, number]; // transparent -> solid
+  tailFade: [number, number, number, number]; // solid -> transparent
+  nodes: Pt[];
+};
+
+const VARIANTS: Variant[] = [
+  {
+    // v1 — existing zigzag, untouched
+    id: "zigzag",
+    label: "Zigzag",
+    leadD: "M 110 30 L 110 120",
+    mainD:
+      "M 110 120 L 862 120 Q 890 120 890 148 L 890 272 Q 890 300 862 300 L 138 300 Q 110 300 110 328 L 110 452 Q 110 480 138 480 L 890 480",
+    tailD: "M 890 480 L 890 570",
+    leadFade: [110, 30, 110, 120],
+    tailFade: [890, 480, 890, 570],
+    nodes: [
+      { cx: 110, cy: 120, fill: GREEN_DARK },
+      { cx: 882, cy: 128, fill: GREEN },
+      { cx: 118, cy: 308, fill: GREEN_DARK },
+      { cx: 890, cy: 480, fill: GREEN },
+    ],
+  },
+  {
+    // v2 — straight diagonal climb, bottom-left -> top-right
+    id: "climb",
+    label: "Climb",
+    leadD: "M 46 509 L 110 480",
+    mainD: "M 110 480 L 890 120",
+    tailD: "M 890 120 L 954 91",
+    leadFade: [46, 509, 110, 480],
+    tailFade: [890, 120, 954, 91],
+    nodes: [
+      { cx: 266, cy: 408, fill: GREEN_DARK },
+      { cx: 461, cy: 318, fill: GREEN },
+      { cx: 656, cy: 228, fill: GREEN_DARK },
+      { cx: 812, cy: 156, fill: GREEN },
+    ],
+  },
+  {
+    // v3 — staircase steps climbing right
+    id: "steps",
+    label: "Steps",
+    leadD: "M 20 480 L 80 480",
+    mainD:
+      "M 80 480 L 280 480 Q 300 480 300 460 L 300 380 Q 300 360 320 360 L 480 360 Q 500 360 500 340 L 500 260 Q 500 240 520 240 L 680 240 Q 700 240 700 220 L 700 140 Q 700 120 720 120 L 920 120",
+    tailD: "M 920 120 L 980 120",
+    leadFade: [20, 480, 80, 480],
+    tailFade: [920, 120, 980, 120],
+    nodes: [
+      { cx: 180, cy: 480, fill: GREEN_DARK },
+      { cx: 400, cy: 360, fill: GREEN },
+      { cx: 600, cy: 240, fill: GREEN_DARK },
+      { cx: 820, cy: 120, fill: GREEN },
+    ],
+  },
+  {
+    // v4 — horseshoe U: down the left, across the bottom, up the right
+    id: "uturn",
+    label: "U-turn",
+    leadD: "M 150 20 L 150 80",
+    mainD:
+      "M 150 80 L 150 450 Q 150 480 180 480 L 820 480 Q 850 480 850 450 L 850 80",
+    tailD: "M 850 80 L 850 20",
+    leadFade: [150, 20, 150, 80],
+    tailFade: [850, 80, 850, 20],
+    nodes: [
+      { cx: 150, cy: 250, fill: GREEN_DARK },
+      { cx: 400, cy: 480, fill: GREEN },
+      { cx: 600, cy: 480, fill: GREEN_DARK },
+      { cx: 850, cy: 250, fill: GREEN },
+    ],
+  },
+  {
+    // v5 — valley V: dip to bottom-center, rise back up
+    id: "valley",
+    label: "Valley",
+    leadD: "M 34 81 L 80 120",
+    mainD: "M 80 120 L 470 450 Q 500 480 530 450 L 920 120",
+    tailD: "M 920 120 L 966 81",
+    leadFade: [34, 81, 80, 120],
+    tailFade: [920, 120, 966, 81],
+    nodes: [
+      { cx: 200, cy: 222, fill: GREEN_DARK },
+      { cx: 350, cy: 348, fill: GREEN },
+      { cx: 650, cy: 348, fill: GREEN_DARK },
+      { cx: 800, cy: 222, fill: GREEN },
+    ],
+  },
 ];
 
 // same trophy as the achievement toast
 const TROPHY_D =
   "M313.85-147.27v-55.96h138.27v-139.5q-50.43-9.92-89.16-42.29t-54.69-81.06q-67.38-8.23-114.19-56.34-46.81-48.12-46.81-115.16v-40q0-22.87 16.54-39.41 16.55-16.55 39.42-16.55h94.69v-79.19h364.16v79.19h94.69q22.87 0 39.42 16.55 16.54 16.54 16.54 39.41v40q0 67.04-46.81 115.16-46.81 48.11-114.04 56.34-15.98 48.69-54.78 81.06-38.79 32.37-89.02 42.29v139.5h138.26v55.96H313.85ZM297.92-526.5v-151.08h-94.69v40q0 41.66 26.89 72.6 26.88 30.94 67.8 38.48Zm270.85 93.77q36.58-36.49 36.58-88.85v-235.19h-250.7v235.19q0 52.36 36.52 88.85 36.52 36.5 88.77 36.5 52.25 0 88.83-36.5Zm93.31-93.77q40.92-7.54 67.8-38.48 26.89-30.94 26.89-72.6v-40h-94.69v151.08ZM480-576.5Z";
 
-// zigzag snake: right, drop, left, drop, right — all runs share edges 180 / 820
-// lead drops from the top edge, run-out exits through the bottom edge
-const LEAD_D = "M 110 30 L 110 120";
-const MAIN_D =
-  "M 110 120 L 862 120 Q 890 120 890 148 L 890 272 Q 890 300 862 300 L 138 300 Q 110 300 110 328 L 110 452 Q 110 480 138 480 L 890 480";
-const DRAW_D = `${LEAD_D} L 862 120 Q 890 120 890 148 L 890 272 Q 890 300 862 300 L 138 300 Q 110 300 110 328 L 110 452 Q 110 480 138 480 L 890 480`;
-const TAIL_D = "M 890 480 L 890 570";
-
 export function VideoStage() {
+  const [variantIdx, setVariantIdx] = useState(0);
   const [run, setRun] = useState(0);
   const trackRef = useRef<SVGPathElement>(null);
+  const variant = VARIANTS[variantIdx];
+  const drawD = `${variant.leadD} ${variant.mainD.slice(1)}`;
   const [timing, setTiming] = useState({
-    nodes: NODES.map((n) => n.delay),
+    nodes: variant.nodes.map(() => "1s"),
     tail: "1.2s",
     tailReveal: "1.5s",
   });
@@ -45,7 +131,7 @@ export function VideoStage() {
     const el = trackRef.current;
     if (!el) return;
     const total = el.getTotalLength();
-    const arrivals = NODES.map((n) => {
+    const arrivals = variant.nodes.map((n) => {
       let best = 0;
       let bestD = Infinity;
       for (let l = 0; l <= total; l += 2) {
@@ -65,16 +151,25 @@ export function VideoStage() {
       tail: `${Math.max(0, last - 0.05).toFixed(2)}s`,
       tailReveal: `${Math.max(0, last - 0.15).toFixed(2)}s`,
     });
-  }, []);
+  }, [variant]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "r" || e.key === "R") setRun((r) => r + 1);
+      const n = Number(e.key);
+      if (n >= 1 && n <= VARIANTS.length) {
+        setVariantIdx(n - 1);
+        setRun((r) => r + 1);
+      } else if (e.key === "r" || e.key === "R") {
+        setRun((r) => r + 1);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  const [lfX1, lfY1, lfX2, lfY2] = variant.leadFade;
+  const [tfX1, tfY1, tfX2, tfY2] = variant.tailFade;
 
   return (
     <>
@@ -116,17 +211,17 @@ export function VideoStage() {
         preserveAspectRatio="xMidYMid meet"
         className="h-full w-full"
         role="img"
-        aria-label="Achievement path through four trophy milestones. Press R to replay."
+        aria-label={`Achievement path (${variant.label}) through four trophy milestones. Keys 1 to ${VARIANTS.length} switch layouts, R replays.`}
       >
-        <g key={run}>
+        <g key={`${variantIdx}-${run}`}>
           <defs>
             <linearGradient
               id="vd-tail-green"
               gradientUnits="userSpaceOnUse"
-              x1="890"
-              y1="480"
-              x2="890"
-              y2="570"
+              x1={tfX1}
+              y1={tfY1}
+              x2={tfX2}
+              y2={tfY2}
             >
               <stop offset="0" stopColor={INK} />
               <stop offset="1" stopColor={INK} stopOpacity="0" />
@@ -134,21 +229,21 @@ export function VideoStage() {
             <linearGradient
               id="vd-tail-base"
               gradientUnits="userSpaceOnUse"
-              x1="890"
-              y1="480"
-              x2="890"
-              y2="570"
+              x1={tfX1}
+              y1={tfY1}
+              x2={tfX2}
+              y2={tfY2}
             >
               <stop offset="0" stopColor={TRACK_BASE} />
               <stop offset="1" stopColor={TRACK_BASE} stopOpacity="0" />
             </linearGradient>
-          <linearGradient
+            <linearGradient
               id="vd-lead-base"
               gradientUnits="userSpaceOnUse"
-              x1="110"
-              y1="30"
-              x2="110"
-              y2="120"
+              x1={lfX1}
+              y1={lfY1}
+              x2={lfX2}
+              y2={lfY2}
             >
               <stop offset="0" stopColor={TRACK_BASE} stopOpacity="0" />
               <stop offset="1" stopColor={TRACK_BASE} />
@@ -156,14 +251,14 @@ export function VideoStage() {
           </defs>
           {/* base track */}
           <path
-            d={LEAD_D}
+            d={variant.leadD}
             fill="none"
             stroke="url(#vd-lead-base)"
             strokeWidth="8"
             strokeLinecap="round"
           />
           <path
-            d={MAIN_D}
+            d={variant.mainD}
             fill="none"
             stroke={TRACK_BASE}
             strokeWidth="8"
@@ -172,7 +267,7 @@ export function VideoStage() {
           />
           {/* progress overlay — draws itself in */}
           <path
-            d={DRAW_D}
+            d={drawD}
             fill="none"
             stroke={INK}
             strokeWidth="8"
@@ -185,14 +280,14 @@ export function VideoStage() {
           {/* run-out tail — hidden until the thread arrives, then draws out */}
           <g className="vd-tailgroup" style={{ animationDelay: timing.tailReveal }}>
             <path
-              d={TAIL_D}
+              d={variant.tailD}
               fill="none"
               stroke="url(#vd-tail-base)"
               strokeWidth="8"
               strokeLinecap="round"
             />
             <path
-              d={TAIL_D}
+              d={variant.tailD}
               fill="none"
               stroke="url(#vd-tail-green)"
               strokeWidth="8"
@@ -203,8 +298,8 @@ export function VideoStage() {
             />
           </g>
           {/* milestones */}
-          {NODES.map((node, i) => (
-            <g key={`${run}-${i}`} className="vd-node" style={{ animationDelay: timing.nodes[i] }}>
+          {variant.nodes.map((node, i) => (
+            <g key={`${variantIdx}-${run}-${i}`} className="vd-node" style={{ animationDelay: timing.nodes[i] }}>
               <circle cx={node.cx} cy={node.cy} r="48" fill={node.fill} opacity="0.12" />
               <circle cx={node.cx} cy={node.cy} r="32" fill={node.fill} stroke="white" strokeWidth="4" />
               <svg
@@ -221,6 +316,29 @@ export function VideoStage() {
           ))}
         </g>
       </svg>
+
+      {/* variant switcher */}
+      <div className="fixed right-6 bottom-6 z-10 flex items-center gap-1 rounded-full border border-white/10 bg-black/85 p-1 shadow-xl backdrop-blur">
+        {VARIANTS.map((v, i) => (
+          <button
+            key={v.id}
+            type="button"
+            onClick={() => {
+              setVariantIdx(i);
+              setRun((r) => r + 1);
+            }}
+            title={`${v.label} (${i + 1})`}
+            aria-pressed={i === variantIdx}
+            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+              i === variantIdx
+                ? "bg-white text-black"
+                : "text-white/60 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            {i + 1} · {v.label}
+          </button>
+        ))}
+      </div>
     </>
   );
 }
