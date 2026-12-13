@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AchievementsSidebar } from "../../no-trigger/preview/_components/achievements-sidebar";
 
-const LOOP_MS = 6800;
+const LOOP_MS = 5500;
 
 type Phase =
   | "toast-in"
@@ -21,9 +21,9 @@ const PHASE_AT: { at: number; phase: Phase }[] = [
   { at: 2100, phase: "toast-out" },
   { at: 2450, phase: "side-in" },
   { at: 3000, phase: "calm" },
-  { at: 4000, phase: "morph" },
-  { at: 4600, phase: "seeking" },
-  { at: 6300, phase: "side-out" },
+  { at: 3150, phase: "morph" },
+  { at: 3400, phase: "seeking" },
+  { at: 5000, phase: "side-out" },
 ];
 
 export function MotionVideo() {
@@ -102,7 +102,7 @@ export function MotionVideo() {
       <style>{`
         .toast-drain { transform: scaleX(1); animation: toast-drain 1.65s linear 0.45s forwards; }
         @keyframes toast-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-        .seeking-pop { animation: seeking-pop 450ms cubic-bezier(0.22,1,0.36,1) both; }
+        .seeking-pop { animation: seeking-pop 300ms cubic-bezier(0.22,1,0.36,1) both; }
         @keyframes seeking-pop { 0% { transform: scale(0.98); } 55% { transform: scale(1.02); } 100% { transform: scale(1); } }
         .no-side-icon img { display: none; }
         .toast-enter { animation: toast-enter 350ms cubic-bezier(0.22,1,0.36,1) backwards; }
