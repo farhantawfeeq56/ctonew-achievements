@@ -43,19 +43,20 @@ const VARIANTS: Variant[] = [
     ],
   },
   {
-    // v2 — straight diagonal climb, bottom-left -> top-right
-    id: "climb",
-    label: "Climb",
-    leadD: "M 46 509 L 110 480",
-    mainD: "M 110 480 L 890 120",
-    tailD: "M 890 120 L 954 91",
-    leadFade: [46, 509, 110, 480],
-    tailFade: [890, 120, 954, 91],
+    // v2 — bumpy wave: smooth alternating peaks/valleys, no straight runs
+    id: "bumps",
+    label: "Bumps",
+    leadD: "M 20 300 L 80 300",
+    mainD:
+      "M 80 300 C 140 300 140 190 200 190 C 260 190 260 410 320 410 C 380 410 380 190 440 190 C 500 190 500 410 560 410 C 620 410 620 190 680 190 C 740 190 740 410 800 410 C 860 410 870 300 920 300",
+    tailD: "M 920 300 L 980 300",
+    leadFade: [20, 300, 80, 300],
+    tailFade: [920, 300, 980, 300],
     nodes: [
-      { cx: 266, cy: 408, fill: GREEN_DARK },
-      { cx: 461, cy: 318, fill: GREEN },
-      { cx: 656, cy: 228, fill: GREEN_DARK },
-      { cx: 812, cy: 156, fill: GREEN },
+      { cx: 200, cy: 190, fill: GREEN_DARK },
+      { cx: 320, cy: 410, fill: GREEN },
+      { cx: 680, cy: 190, fill: GREEN_DARK },
+      { cx: 800, cy: 410, fill: GREEN },
     ],
   },
   {
