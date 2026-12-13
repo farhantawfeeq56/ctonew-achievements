@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+const INK = "#0f0f0f";
 const GREEN_DARK = "#2C6E48";
 const GREEN = "#4c956c";
 const TRACK_BASE = "#d3d3d3";
@@ -12,10 +13,10 @@ const DRAW_DURATION = 1.6;
 
 const NODES = [
   // fallback delays — real timings are measured off the path below
-  { cx: 180, cy: 140, fill: GREEN_DARK, delay: "0.9s" },
-  { cx: 820, cy: 140, fill: GREEN, delay: "1.25s" },
-  { cx: 180, cy: 300, fill: GREEN_DARK, delay: "1.6s" },
-  { cx: 820, cy: 460, fill: GREEN, delay: "1.95s" },
+  { cx: 110, cy: 120, fill: GREEN_DARK, delay: "0.9s" },
+  { cx: 882, cy: 128, fill: GREEN, delay: "1.25s" },
+  { cx: 118, cy: 308, fill: GREEN_DARK, delay: "1.6s" },
+  { cx: 890, cy: 480, fill: GREEN, delay: "1.95s" },
 ];
 
 // same trophy as the achievement toast
@@ -24,10 +25,11 @@ const TROPHY_D =
 
 // zigzag snake: right, drop, left, drop, right — all runs share edges 180 / 820
 // lead drops from the top edge, run-out exits through the bottom edge
-const LEAD_D = "M 180 30 L 180 140";
-const MAIN_D = "M 180 140 L 820 140 L 820 300 L 180 300 L 180 460 L 820 460";
-const DRAW_D = `${LEAD_D} L 820 140 L 820 300 L 180 300 L 180 460 L 820 460`;
-const TAIL_D = "M 820 460 L 820 570";
+const LEAD_D = "M 110 30 L 110 120";
+const MAIN_D =
+  "M 110 120 L 862 120 Q 890 120 890 148 L 890 272 Q 890 300 862 300 L 138 300 Q 110 300 110 328 L 110 452 Q 110 480 138 480 L 890 480";
+const DRAW_D = `${LEAD_D} L 862 120 Q 890 120 890 148 L 890 272 Q 890 300 862 300 L 138 300 Q 110 300 110 328 L 110 452 Q 110 480 138 480 L 890 480`;
+const TAIL_D = "M 890 480 L 890 570";
 
 export function VideoStage() {
   const [run, setRun] = useState(0);
@@ -121,20 +123,20 @@ export function VideoStage() {
             <linearGradient
               id="vd-tail-green"
               gradientUnits="userSpaceOnUse"
-              x1="820"
-              y1="460"
-              x2="820"
+              x1="890"
+              y1="480"
+              x2="890"
               y2="570"
             >
-              <stop offset="0" stopColor={GREEN_DARK} />
-              <stop offset="1" stopColor={GREEN_DARK} stopOpacity="0" />
+              <stop offset="0" stopColor={INK} />
+              <stop offset="1" stopColor={INK} stopOpacity="0" />
             </linearGradient>
             <linearGradient
               id="vd-tail-base"
               gradientUnits="userSpaceOnUse"
-              x1="820"
-              y1="460"
-              x2="820"
+              x1="890"
+              y1="480"
+              x2="890"
               y2="570"
             >
               <stop offset="0" stopColor={TRACK_BASE} />
@@ -143,10 +145,10 @@ export function VideoStage() {
           <linearGradient
               id="vd-lead-base"
               gradientUnits="userSpaceOnUse"
-              x1="180"
+              x1="110"
               y1="30"
-              x2="180"
-              y2="140"
+              x2="110"
+              y2="120"
             >
               <stop offset="0" stopColor={TRACK_BASE} stopOpacity="0" />
               <stop offset="1" stopColor={TRACK_BASE} />
@@ -166,16 +168,16 @@ export function VideoStage() {
             stroke={TRACK_BASE}
             strokeWidth="8"
             strokeLinecap="round"
-            strokeLinejoin="miter"
+            strokeLinejoin="round"
           />
           {/* progress overlay — draws itself in */}
           <path
             d={DRAW_D}
             fill="none"
-            stroke={GREEN_DARK}
+            stroke={INK}
             strokeWidth="8"
             strokeLinecap="round"
-            strokeLinejoin="miter"
+            strokeLinejoin="round"
             pathLength={1}
             ref={trackRef}
             className="vd-progress"
