@@ -54,7 +54,7 @@ export function MainScreen({ repositoryLabel }: MainScreenProps) {
 
   const handleSnackbarAction = () => {
     if (isCompleted) {
-      window.location.href = "https://work.farhantawfeeq.com/case-studies/cto-new";
+      window.location.href = "https://www.farhantawfeeq.com/projects/cto-new";
       return;
     }
 
