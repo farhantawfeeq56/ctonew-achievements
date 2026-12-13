@@ -1,101 +1,15 @@
 import type { Metadata } from "next";
 
+import { VideoStage } from "./video-stage";
+
 export const metadata: Metadata = {
   title: "Video",
 };
 
-const GREEN_DARK = "#2C6E48";
-const GREEN = "#4c956c";
-const TRACK_BASE = "#d3d3d3";
-const CREAM = "#f3eccd";
-
-const NODES = [
-  { cx: 150, cy: 160, fill: GREEN_DARK, delay: "0.9s" },
-  { cx: 420, cy: 150, fill: GREEN, delay: "1.25s" },
-  { cx: 620, cy: 330, fill: GREEN_DARK, delay: "1.6s" },
-  { cx: 790, cy: 480, fill: GREEN, delay: "1.95s" },
-];
-
-// same trophy as the achievement toast
-const TROPHY_D =
-  "M313.85-147.27v-55.96h138.27v-139.5q-50.43-9.92-89.16-42.29t-54.69-81.06q-67.38-8.23-114.19-56.34-46.81-48.12-46.81-115.16v-40q0-22.87 16.54-39.41 16.55-16.55 39.42-16.55h94.69v-79.19h364.16v79.19h94.69q22.87 0 39.42 16.55 16.54 16.54 16.54 39.41v40q0 67.04-46.81 115.16-46.81 48.11-114.04 56.34-15.98 48.69-54.78 81.06-38.79 32.37-89.02 42.29v139.5h138.26v55.96H313.85ZM297.92-526.5v-151.08h-94.69v40q0 41.66 26.89 72.6 26.88 30.94 67.8 38.48Zm270.85 93.77q36.58-36.49 36.58-88.85v-235.19h-250.7v235.19q0 52.36 36.52 88.85 36.52 36.5 88.77 36.5 52.25 0 88.83-36.5Zm93.31-93.77q40.92-7.54 67.8-38.48 26.89-30.94 26.89-72.6v-40h-94.69v151.08ZM480-576.5Z";
-
-// one smooth S-flow: cruise right, sweep down, settle — no hooks
-const TRACK_D =
-  "M 150 160 C 230 168, 330 138, 420 150 C 510 162, 575 195, 598 255 C 610 292, 612 310, 620 330 C 635 375, 700 420, 790 480";
-
 export default function VideoPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f3f1ed] p-3 sm:p-5">
-      <style>{`
-        .vd-progress {
-          stroke-dasharray: 1;
-          stroke-dashoffset: 1;
-          animation: vd-draw 1.4s 0.2s ease-out forwards;
-        }
-        .vd-node {
-          opacity: 0;
-          transform: scale(0.4);
-          transform-box: fill-box;
-          transform-origin: center;
-          animation: vd-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-        }
-        @keyframes vd-draw {
-          to { stroke-dashoffset: 0; }
-        }
-        @keyframes vd-pop {
-          to { opacity: 1; transform: scale(1); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .vd-progress { animation: none; stroke-dashoffset: 0; }
-          .vd-node { animation: none; opacity: 1; transform: none; }
-        }
-      `}</style>
-
-      <svg
-        viewBox="0 0 1000 600"
-        className="h-auto w-full max-w-[1200px]"
-        role="img"
-        aria-label="Achievement path through four trophy milestones"
-      >
-        {/* base track */}
-        <path
-          d={TRACK_D}
-          fill="none"
-          stroke={TRACK_BASE}
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* progress overlay — draws itself in */}
-        <path
-          d={TRACK_D}
-          fill="none"
-          stroke={GREEN_DARK}
-          strokeWidth="8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={1}
-          className="vd-progress"
-        />
-        {/* milestones */}
-        {NODES.map((node, i) => (
-          <g key={i} className="vd-node" style={{ animationDelay: node.delay }}>
-            <circle cx={node.cx} cy={node.cy} r="48" fill={node.fill} opacity="0.12" />
-            <circle cx={node.cx} cy={node.cy} r="32" fill={node.fill} stroke="white" strokeWidth="4" />
-            <svg
-              x={node.cx - 17}
-              y={node.cy - 17}
-              width="34"
-              height="34"
-              viewBox="0 -960 960 960"
-              aria-hidden="true"
-            >
-              <path d={TROPHY_D} fill={CREAM} />
-            </svg>
-          </g>
-        ))}
-      </svg>
+    <main className="flex h-dvh items-center justify-center overflow-hidden bg-[#f3f1ed]">
+      <VideoStage />
     </main>
   );
 }
