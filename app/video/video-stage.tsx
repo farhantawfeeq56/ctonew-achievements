@@ -12,21 +12,22 @@ const DRAW_DURATION = 1.6;
 
 const NODES = [
   // fallback delays — real timings are measured off the path below
-  { cx: 150, cy: 150, fill: GREEN_DARK, delay: "0.9s" },
-  { cx: 350, cy: 450, fill: GREEN, delay: "1.25s" },
-  { cx: 550, cy: 150, fill: GREEN_DARK, delay: "1.6s" },
-  { cx: 750, cy: 450, fill: GREEN, delay: "1.95s" },
+  { cx: 180, cy: 140, fill: GREEN_DARK, delay: "0.9s" },
+  { cx: 820, cy: 140, fill: GREEN, delay: "1.25s" },
+  { cx: 180, cy: 300, fill: GREEN_DARK, delay: "1.6s" },
+  { cx: 820, cy: 460, fill: GREEN, delay: "1.95s" },
 ];
 
 // same trophy as the achievement toast
 const TROPHY_D =
   "M313.85-147.27v-55.96h138.27v-139.5q-50.43-9.92-89.16-42.29t-54.69-81.06q-67.38-8.23-114.19-56.34-46.81-48.12-46.81-115.16v-40q0-22.87 16.54-39.41 16.55-16.55 39.42-16.55h94.69v-79.19h364.16v79.19h94.69q22.87 0 39.42 16.55 16.54 16.54 16.54 39.41v40q0 67.04-46.81 115.16-46.81 48.11-114.04 56.34-15.98 48.69-54.78 81.06-38.79 32.37-89.02 42.29v139.5h138.26v55.96H313.85ZM297.92-526.5v-151.08h-94.69v40q0 41.66 26.89 72.6 26.88 30.94 67.8 38.48Zm270.85 93.77q36.58-36.49 36.58-88.85v-235.19h-250.7v235.19q0 52.36 36.52 88.85 36.52 36.5 88.77 36.5 52.25 0 88.83-36.5Zm93.31-93.77q40.92-7.54 67.8-38.48 26.89-30.94 26.89-72.6v-40h-94.69v151.08ZM480-576.5Z";
 
-// proper zigzag: even peaks (y=150) and valleys (y=450), even 200px rhythm
-const LEAD_D = "M 40 150 L 150 150";
-const MAIN_D = "M 150 150 L 350 450 L 550 150 L 750 450";
-const DRAW_D = `${LEAD_D} L 350 450 L 550 150 L 750 450`;
-const TAIL_D = "M 750 450 L 930 450";
+// zigzag snake: right, drop, left, drop, right — all runs share edges 180 / 820
+// lead drops from the top edge, run-out exits through the bottom edge
+const LEAD_D = "M 180 30 L 180 140";
+const MAIN_D = "M 180 140 L 820 140 L 820 300 L 180 300 L 180 460 L 820 460";
+const DRAW_D = `${LEAD_D} L 820 140 L 820 300 L 180 300 L 180 460 L 820 460`;
+const TAIL_D = "M 820 460 L 820 570";
 
 export function VideoStage() {
   const [run, setRun] = useState(0);
@@ -120,10 +121,10 @@ export function VideoStage() {
             <linearGradient
               id="vd-tail-green"
               gradientUnits="userSpaceOnUse"
-              x1="750"
-              y1="450"
-              x2="930"
-              y2="450"
+              x1="820"
+              y1="460"
+              x2="820"
+              y2="570"
             >
               <stop offset="0" stopColor={GREEN_DARK} />
               <stop offset="1" stopColor={GREEN_DARK} stopOpacity="0" />
@@ -131,10 +132,10 @@ export function VideoStage() {
             <linearGradient
               id="vd-tail-base"
               gradientUnits="userSpaceOnUse"
-              x1="750"
-              y1="450"
-              x2="930"
-              y2="450"
+              x1="820"
+              y1="460"
+              x2="820"
+              y2="570"
             >
               <stop offset="0" stopColor={TRACK_BASE} />
               <stop offset="1" stopColor={TRACK_BASE} stopOpacity="0" />
@@ -142,10 +143,10 @@ export function VideoStage() {
           <linearGradient
               id="vd-lead-base"
               gradientUnits="userSpaceOnUse"
-              x1="40"
-              y1="150"
-              x2="150"
-              y2="150"
+              x1="180"
+              y1="30"
+              x2="180"
+              y2="140"
             >
               <stop offset="0" stopColor={TRACK_BASE} stopOpacity="0" />
               <stop offset="1" stopColor={TRACK_BASE} />
