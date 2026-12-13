@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AchievementsSidebar } from "../../no-trigger/preview/_components/achievements-sidebar";
 
-const LOOP_MS = 5500;
+const LOOP_MS = 7300;
 
 type Phase =
   | "toast-in"
@@ -47,7 +47,7 @@ export function MotionVideo() {
   const seeking = phase === "morph" || phase === "seeking";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#05050A]">
+    <main className="flex min-h-screen items-center justify-center bg-[#F3F4F1]">
       {showToast && (
         <div
           key={`toast-${loopId}`}
